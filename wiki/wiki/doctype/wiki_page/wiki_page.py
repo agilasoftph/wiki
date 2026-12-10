@@ -87,15 +87,21 @@ class WikiPage(WebsiteGenerator):
 		if frappe.form_dict.compare:
 			from ghdiff import diff
 
-			revision = frappe.form_dict.compare
-			context.title = "Revision: " + revision
+			revision_name = frappe.form_dict.compare
+			revision = frappe.get_doc("Wiki Page Revision", revision_name)
+			# Read access was checked for this page only; a revision of another page
+			# must look exactly like a missing one.
+			if revision.wiki_page != self.name:
+				frappe.throw(
+					_("{0} {1} not found").format(_("Wiki Page Revision"), revision_name),
+					frappe.DoesNotExistError,
+				)
+
+			context.title = "Revision: " + revision.name
 			context.parents = [
 				{"route": "/" + self.route, "label": self.title},
 				{"route": "/" + self.route + "?revisions=true", "label": "Revisions"},
 			]
-
-			revision = frappe.get_doc("Wiki Page Revision", revision)
-
 			context.revision = revision
 			previous_revision_content = frappe.db.get_value(
 				"Wiki Page Revision",
